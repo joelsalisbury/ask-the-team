@@ -74,11 +74,31 @@ class SessionController extends Controller
         $tmuxName = $session->tmux_session;
 
         shell_exec(sprintf(
-            'nohup sudo -u %s ttyd -p %d -W tmux attach-session -t %s > /dev/null 2>&1 &',
+            'nohup sudo -u %s ttyd -p %d tmux attach-session -t %s > /dev/null 2>&1 &',
             escapeshellarg($runUser),
             $port,
             escapeshellarg($tmuxName)
         ));
+    }
+
+    private function tmuxSessionAlive(PromptSession $session): bool
+    {
+        $runUser = $session->run_user ?? config('team.default_user');
+        $result  = Process::run([
+            'sudo', '-u', $runUser,
+            'tmux', 'has-session', '-t', $session->tmux_session,
+        ]);
+        return $result->successful();
+    }
+
+    private function ttydAlive(PromptSession $session): bool
+    {
+        $sock = @fsockopen('127.0.0.1', $session->ttyd_port, $errno, $errstr, 0.5);
+        if ($sock) {
+            fclose($sock);
+            return true;
+        }
+        return false;
     }
 
     private function killTtyd(int $port): void
@@ -99,6 +119,24 @@ class SessionController extends Controller
 
     public function show(PromptSession $session)
     {
+        $runUser = $session->run_user ?? config('team.default_user');
+
+        // Heal a dead tmux session (e.g. after server reboot)
+        if ($session->tmux_session && !$this->tmuxSessionAlive($session)) {
+            Process::run(['sudo', '-u', $runUser, 'tmux', 'new-session', '-d', '-s', $session->tmux_session]);
+            if ($session->repo_path) {
+                Process::run(['sudo', '-u', $runUser, 'tmux', 'send-keys', '-t', $session->tmux_session,
+                    'cd ' . escapeshellarg($session->repo_path), 'C-m']);
+            }
+        }
+
+        // Heal a dead ttyd process
+        if ($session->ttyd_port && !$this->ttydAlive($session)) {
+            $this->killTtyd($session->ttyd_port); // clear any zombie
+            $this->launchTtyd($session);
+            usleep(800000);
+        }
+
         $ttydUrl = 'http://' . request()->getHost() . ':' . $session->ttyd_port;
         return view('sessions.show', compact('session', 'ttydUrl'));
     }

@@ -250,6 +250,59 @@ html, body {
     min-height: 40px;
     font-size: 1rem;
 }
+
+/* ── Prompt input bar ───────────────────────────────────────────── */
+.prompt-bar {
+    flex: 0 0 auto;
+    background: #0d1117;
+    border-top: 1px solid #21262d;
+    padding: 0.35rem 0.6rem;
+    display: flex;
+    align-items: flex-end;
+    gap: 0.4rem;
+}
+
+.prompt-bar textarea {
+    flex: 1 1 auto;
+    background: #161b22;
+    border: 1px solid #30363d;
+    border-radius: 8px;
+    color: #e6edf3;
+    font-size: 0.9rem;
+    font-family: ui-monospace, 'Cascadia Code', monospace;
+    padding: 0.5rem 0.75rem;
+    min-height: 42px;
+    max-height: 40vh;
+    line-height: 1.4;
+    resize: none;
+    overflow: hidden;
+    outline: none;
+    -webkit-appearance: none;
+    appearance: none;
+}
+.prompt-bar textarea:focus {
+    border-color: #58a6ff;
+    background: #1c2330;
+}
+.prompt-bar textarea::placeholder { color: #484f58; }
+
+.prompt-bar .send-btn {
+    flex: 0 0 auto;
+    background: #1a3a52;
+    border: 1px solid #388bfd;
+    color: #79c0ff;
+    border-radius: 8px;
+    font-size: 1.1rem;
+    min-height: 42px;
+    min-width: 42px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background 0.1s;
+    padding: 0 0.6rem;
+}
+.prompt-bar .send-btn:active { background: #1f4c6b; }
 </style>
 @endpush
 
@@ -286,10 +339,24 @@ html, body {
             title="Terminal — {{ $session->tmux_session }}">
     </iframe>
 
+    {{-- Prompt input bar --}}
+    <div class="prompt-bar" id="prompt-bar">
+        <textarea id="prompt-input"
+                  rows="1"
+                  placeholder="Type a prompt and send…"
+                  autocomplete="off"
+                  autocorrect="off"
+                  autocapitalize="off"
+                  spellcheck="false"
+                  enterkeyhint="send"></textarea>
+        <button type="button" class="send-btn" id="prompt-send" title="Send">⏫</button>
+    </div>
+
     {{-- Bottom command dock --}}
     <div class="cmd-dock">
 
-        <button id="btn-copilot"
+        <button type="button"
+                id="btn-copilot"
                 class="dock-btn btn-copilot"
                 {{ $isRunning ? 'disabled' : '' }}
                 title="Start gh copilot in the terminal"
@@ -303,35 +370,40 @@ html, body {
             ▶ <span>Copilot</span>
         </button>
 
-        <button class="dock-btn btn-up"
+        <button type="button"
+                class="dock-btn btn-up"
                 title="Send Up arrow (scroll history / select option)"
                 data-bs-toggle="tooltip" data-bs-placement="top"
                 hx-post="{{ route('sessions.keypress', $session) }}"
                 hx-vals='{"key":"Up"}'
                 hx-swap="none">↑</button>
 
-        <button class="dock-btn btn-down"
+        <button type="button"
+                class="dock-btn btn-down"
                 title="Send Down arrow"
                 data-bs-toggle="tooltip" data-bs-placement="top"
                 hx-post="{{ route('sessions.keypress', $session) }}"
                 hx-vals='{"key":"Down"}'
                 hx-swap="none">↓</button>
 
-        <button class="dock-btn"
+        <button type="button"
+                class="dock-btn"
                 title="Send Enter / confirm"
                 data-bs-toggle="tooltip" data-bs-placement="top"
                 hx-post="{{ route('sessions.keypress', $session) }}"
                 hx-vals='{"key":"Enter"}'
                 hx-swap="none">⏎</button>
 
-        <button class="dock-btn"
+        <button type="button"
+                class="dock-btn"
                 title="Open /model picker"
                 data-bs-toggle="tooltip" data-bs-placement="top"
                 style="font-size:0.68rem;"
                 hx-post="{{ route('sessions.models', $session) }}"
                 hx-swap="none">model</button>
 
-        <button class="dock-btn"
+        <button type="button"
+                class="dock-btn"
                 title="Cycle mode (ask → edit → explain)"
                 data-bs-toggle="tooltip" data-bs-placement="top"
                 style="font-size:0.68rem;"
@@ -342,14 +414,16 @@ html, body {
                     if(d&&d.mode){var b=document.getElementById('mode-badge'); if(b) b.textContent=d.mode;}
                 ">mode</button>
 
-        <button class="dock-btn btn-esc"
+        <button type="button"
+                class="dock-btn btn-esc"
                 title="Send Escape"
                 data-bs-toggle="tooltip" data-bs-placement="top"
                 hx-post="{{ route('sessions.keypress', $session) }}"
                 hx-vals='{"key":"Escape"}'
                 hx-swap="none">⎋</button>
 
-        <button class="dock-btn btn-more"
+        <button type="button"
+                class="dock-btn btn-more"
                 title="More controls"
                 data-bs-toggle="offcanvas"
                 data-bs-placement="top"
@@ -374,53 +448,53 @@ html, body {
         <div class="drawer-row align-items-start">
             <div class="arrow-cluster">
                 <div></div>
-                <button class="drawer-btn" hx-post="{{ route('sessions.keypress', $session) }}"
+                <button type="button" class="drawer-btn" hx-post="{{ route('sessions.keypress', $session) }}"
                         hx-vals='{"key":"Up"}' hx-swap="none">↑</button>
                 <div></div>
-                <button class="drawer-btn" hx-post="{{ route('sessions.keypress', $session) }}"
+                <button type="button" class="drawer-btn" hx-post="{{ route('sessions.keypress', $session) }}"
                         hx-vals='{"key":"Left"}' hx-swap="none">←</button>
-                <button class="drawer-btn" hx-post="{{ route('sessions.keypress', $session) }}"
+                <button type="button" class="drawer-btn" hx-post="{{ route('sessions.keypress', $session) }}"
                         hx-vals='{"key":"Down"}' hx-swap="none">↓</button>
-                <button class="drawer-btn" hx-post="{{ route('sessions.keypress', $session) }}"
+                <button type="button" class="drawer-btn" hx-post="{{ route('sessions.keypress', $session) }}"
                         hx-vals='{"key":"Right"}' hx-swap="none">→</button>
             </div>
             <div class="d-flex flex-column gap-1 ms-2">
-                <button class="drawer-btn" hx-post="{{ route('sessions.keypress', $session) }}"
+                <button type="button" class="drawer-btn" hx-post="{{ route('sessions.keypress', $session) }}"
                         hx-vals='{"key":"PgUp"}' hx-swap="none">PgUp</button>
-                <button class="drawer-btn" hx-post="{{ route('sessions.keypress', $session) }}"
+                <button type="button" class="drawer-btn" hx-post="{{ route('sessions.keypress', $session) }}"
                         hx-vals='{"key":"PgDn"}' hx-swap="none">PgDn</button>
             </div>
             <div class="d-flex flex-column gap-1 ms-1">
-                <button class="drawer-btn" hx-post="{{ route('sessions.keypress', $session) }}"
+                <button type="button" class="drawer-btn" hx-post="{{ route('sessions.keypress', $session) }}"
                         hx-vals='{"key":"Home"}' hx-swap="none">Home</button>
-                <button class="drawer-btn" hx-post="{{ route('sessions.keypress', $session) }}"
+                <button type="button" class="drawer-btn" hx-post="{{ route('sessions.keypress', $session) }}"
                         hx-vals='{"key":"End"}' hx-swap="none">End</button>
             </div>
         </div>
 
         <div class="drawer-label">Edit</div>
         <div class="drawer-row">
-            <button class="drawer-btn" hx-post="{{ route('sessions.keypress', $session) }}"
+            <button type="button" class="drawer-btn" hx-post="{{ route('sessions.keypress', $session) }}"
                     hx-vals='{"key":"BTab"}' hx-swap="none">⇤ Shift+Tab</button>
-            <button class="drawer-btn" hx-post="{{ route('sessions.keypress', $session) }}"
+            <button type="button" class="drawer-btn" hx-post="{{ route('sessions.keypress', $session) }}"
                     hx-vals='{"key":"BSpace"}' hx-swap="none">⌫ Del</button>
         </div>
 
         <div class="drawer-label">Copilot</div>
         <div class="drawer-row">
-            <button class="drawer-btn mono" data-bs-dismiss="offcanvas"
+            <button type="button" class="drawer-btn mono" data-bs-dismiss="offcanvas"
                     hx-post="{{ route('sessions.command', $session) }}"
                     hx-vals='{"input":"/model"}' hx-swap="none">/model</button>
-            <button class="drawer-btn mono" data-bs-dismiss="offcanvas"
+            <button type="button" class="drawer-btn mono" data-bs-dismiss="offcanvas"
                     hx-post="{{ route('sessions.command', $session) }}"
                     hx-vals='{"input":"/help"}' hx-swap="none">/help</button>
-            <button class="drawer-btn mono" data-bs-dismiss="offcanvas"
+            <button type="button" class="drawer-btn mono" data-bs-dismiss="offcanvas"
                     hx-post="{{ route('sessions.command', $session) }}"
                     hx-vals='{"input":"/clear"}' hx-swap="none">/clear</button>
-            <button class="drawer-btn" data-bs-dismiss="offcanvas"
+            <button type="button" class="drawer-btn" data-bs-dismiss="offcanvas"
                     hx-post="{{ route('sessions.models', $session) }}"
                     hx-swap="none">Models</button>
-            <button class="drawer-btn" data-bs-dismiss="offcanvas"
+            <button type="button" class="drawer-btn" data-bs-dismiss="offcanvas"
                     hx-post="{{ route('sessions.cycle-mode', $session) }}"
                     hx-swap="none"
                     hx-on::after-request="var d=JSON.parse(event.detail.xhr.responseText);if(d&&d.mode){var b=document.getElementById('mode-badge');if(b)b.textContent=d.mode;}">Cycle Mode</button>
@@ -502,12 +576,100 @@ document.addEventListener('htmx:configRequest', function (e) {
     }
 })();
 
-// Prevent dock + drawer buttons from stealing focus from the iframe.
-document.addEventListener('mousedown', function (e) {
-    if (e.target.closest('.cmd-dock, .offcanvas-body')) {
-        e.preventDefault();
+// Keep mobile control taps from re-focusing the prompt input or terminal iframe.
+(function () {
+    var controlSelector = '.cmd-dock button, .offcanvas button, .offcanvas a';
+    var ttydFrame = document.getElementById('ttyd-frame');
+    var restoreTimer = null;
+
+    function findControlTarget(target) {
+        return target instanceof Element ? target.closest(controlSelector) : null;
     }
-});
+
+    function blurInteractiveTargets() {
+        var promptInput = document.getElementById('prompt-input');
+        if (promptInput && document.activeElement === promptInput) {
+            promptInput.blur();
+        }
+        if (document.activeElement instanceof HTMLElement) {
+            document.activeElement.blur();
+        }
+        if (ttydFrame instanceof HTMLElement) {
+            ttydFrame.blur();
+            ttydFrame.style.pointerEvents = 'none';
+        }
+    }
+
+    function restoreTerminalPointerEvents() {
+        if (restoreTimer) {
+            clearTimeout(restoreTimer);
+        }
+        restoreTimer = window.setTimeout(function () {
+            if (ttydFrame instanceof HTMLElement) {
+                ttydFrame.style.pointerEvents = '';
+            }
+        }, 400);
+    }
+
+    function handlePointerStart(e) {
+        if (!findControlTarget(e.target)) return;
+        blurInteractiveTargets();
+        restoreTerminalPointerEvents();
+        if (e.type === 'mousedown') {
+            e.preventDefault();
+        }
+    }
+
+    document.addEventListener('mousedown', handlePointerStart, true);
+    document.addEventListener('pointerdown', handlePointerStart, true);
+    document.addEventListener('click', function (e) {
+        if (!findControlTarget(e.target)) return;
+        blurInteractiveTargets();
+        restoreTerminalPointerEvents();
+    }, true);
+    document.addEventListener('focusin', function (e) {
+        var control = findControlTarget(e.target);
+        if (control instanceof HTMLElement) {
+            control.blur();
+        }
+    }, true);
+})();
+
+// ── Prompt input bar ────────────────────────────────────────────
+(function () {
+    var input   = document.getElementById('prompt-input');
+    var sendBtn = document.getElementById('prompt-send');
+    var cmdUrl  = '{{ route('sessions.command', $session) }}';
+    var csrf    = document.querySelector('meta[name="csrf-token"]').content;
+
+    function autoResize() {
+        input.style.height = 'auto';
+        input.style.height = input.scrollHeight + 'px';
+    }
+
+    function sendPrompt() {
+        var text = input.value.trim();
+        if (!text) return;
+        input.value = '';
+        autoResize();
+        fetch(cmdUrl, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRF-TOKEN': csrf,
+                'X-Requested-With': 'XMLHttpRequest',
+            },
+            body: JSON.stringify({ input: text }),
+        }).catch(function () {});
+    }
+
+    sendBtn.addEventListener('click', sendPrompt);
+    input.addEventListener('input', autoResize);
+    input.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendPrompt(); }
+    });
+    autoResize();
+})();
 
 // Init Bootstrap tooltips on the dock (hover on desktop, ignored on touch).
 document.addEventListener('DOMContentLoaded', function () {

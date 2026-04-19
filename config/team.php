@@ -6,7 +6,7 @@ return [
     | Allowed Linux users that sessions may run as (via sudo)
     |--------------------------------------------------------------------------
     */
-    'allowed_users' => [''],
+    'allowed_users' => ['joel'],
 
     /*
     |--------------------------------------------------------------------------
@@ -15,8 +15,8 @@ return [
     |--------------------------------------------------------------------------
     */
     'allowed_paths' => [
-        '/projects',
-        '/projects',
+        '/home/joel/dsdev',
+        '/home/joel/dxdev',
     ],
 
     'default_user'  => 'joel',
