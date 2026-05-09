@@ -21,5 +21,6 @@ class PromptSession extends Model
         'current_mode',
         'cli_state',
         'ttyd_port',
+        'is_favorited',
     ];
 }

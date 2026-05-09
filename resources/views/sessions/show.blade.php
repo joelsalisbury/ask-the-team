@@ -640,6 +640,7 @@ document.addEventListener('htmx:configRequest', function (e) {
     var input   = document.getElementById('prompt-input');
     var sendBtn = document.getElementById('prompt-send');
     var cmdUrl  = '{{ route('sessions.command', $session) }}';
+    var keypressUrl = '{{ route('sessions.keypress', $session) }}';
     var csrf    = document.querySelector('meta[name="csrf-token"]').content;
 
     function autoResize() {
@@ -660,6 +661,17 @@ document.addEventListener('htmx:configRequest', function (e) {
                 'X-Requested-With': 'XMLHttpRequest',
             },
             body: JSON.stringify({ input: text }),
+        }).then(function() {
+            // After sending the text, also send an Enter keypress
+            return fetch(keypressUrl, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': csrf,
+                    'X-Requested-With': 'XMLHttpRequest',
+                },
+                body: JSON.stringify({ key: 'Enter' }),
+            });
         }).catch(function () {});
     }
 

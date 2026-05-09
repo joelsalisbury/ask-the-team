@@ -11,6 +11,7 @@ Route::get('/', [SessionController::class, 'home'])->name('home');
 Route::post('/sessions',             [SessionController::class, 'store'])->name('sessions.store');
 Route::get('/sessions/{session}',    [SessionController::class, 'show'])->name('sessions.show');
 Route::post('/sessions/{session}/restart',       [SessionController::class, 'restart'])->name('sessions.restart');
+Route::post('/sessions/{session}/toggle-favorite', [SessionController::class, 'toggleFavorite'])->name('sessions.toggle-favorite');
 Route::delete('/sessions/{session}',             [SessionController::class, 'destroy'])->name('sessions.destroy');
 Route::delete('/sessions',                       [SessionController::class, 'destroyAll'])->name('sessions.destroy-all');
 

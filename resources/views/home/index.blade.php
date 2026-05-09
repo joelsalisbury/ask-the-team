@@ -7,11 +7,11 @@
     body { background: #010409; color: #e6edf3; }
 
     .section-heading {
-        font-size: .72rem;
-        font-weight: 700;
-        letter-spacing: .1em;
+        font-size: .75rem;
+        font-weight: 600;
+        letter-spacing: .05em;
         text-transform: uppercase;
-        color: #484f58;
+        color: #6e7681;
         margin-bottom: .6rem;
     }
 
@@ -109,6 +109,48 @@
         transition: background .1s;
     }
     .btn-kill-all:hover { background: #3a1a1a; }
+
+    .search-input {
+        width: 100%;
+        background: #0d1117;
+        border: 1px solid #21262d;
+        border-radius: 8px;
+        padding: .6rem .85rem;
+        color: #e6edf3;
+        font-size: .9rem;
+        margin-bottom: 1rem;
+        transition: border-color .15s;
+    }
+    .search-input:focus {
+        outline: none;
+        border-color: #388bfd;
+    }
+    .search-input::placeholder {
+        color: #6e7681;
+    }
+
+    .btn-favorite {
+        background: transparent;
+        border: none;
+        color: #6e7681;
+        font-size: 1.1rem;
+        cursor: pointer;
+        flex-shrink: 0;
+        padding: 0;
+        transition: color .15s;
+        width: 24px;
+        height: 24px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    .btn-favorite:hover {
+        color: #d29922;
+    }
+    .btn-favorite.active {
+        color: #fbbf24;
+    }
+
 </style>
 @endpush
 
@@ -207,12 +249,21 @@
                 No folders found under configured paths. Check <code>config/team.php</code>.
             </div>
         @else
-        <div class="d-flex flex-column gap-2">
+        <input type="text" class="search-input" id="searchInput" placeholder="Search projects...">
+        <div class="d-flex flex-column gap-2" id="foldersList">
             @foreach ($folders as $folder)
             @php
                 $existing = $sessions->where('repo_path', $folder)->sortByDesc('created_at')->first();
+                $isFavorited = $existing && $existing->is_favorited;
+                $sessionId = $existing?->id;
             @endphp
-            <div class="folder-card">
+            <div class="folder-card" data-folder="{{ $folder }}" data-folder-name="{{ strtolower(basename($folder)) }}">
+                <button class="btn-favorite @if($isFavorited) active @endif" 
+                        data-session-id="{{ $sessionId }}"
+                        @if(!$sessionId) disabled style="opacity:0.5;cursor:default;" @endif
+                        title="Favorite this project">
+                    ★
+                </button>
                 <div style="min-width:0; flex:1;">
                     <div class="card-title">{{ basename($folder) }}</div>
                     <div class="card-sub">{{ $folder }}</div>
@@ -237,4 +288,59 @@
 
 </div>
 </div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const searchInput = document.getElementById('searchInput');
+    const foldersList = document.getElementById('foldersList');
+    
+    // Search functionality
+    if (searchInput) {
+        searchInput.addEventListener('input', function() {
+            const query = this.value.toLowerCase();
+            const folders = foldersList.querySelectorAll('.folder-card');
+            
+            folders.forEach(folder => {
+                const folderName = folder.dataset.folderName || '';
+                const folderPath = (folder.dataset.folder || '').toLowerCase();
+                
+                if (folderName.includes(query) || folderPath.includes(query)) {
+                    folder.style.display = '';
+                } else {
+                    folder.style.display = 'none';
+                }
+            });
+        });
+    }
+    
+    // Favorite toggle functionality
+    document.querySelectorAll('.btn-favorite[data-session-id]').forEach(btn => {
+        btn.addEventListener('click', async function(e) {
+            e.preventDefault();
+            const sessionId = this.dataset.sessionId;
+            
+            try {
+                const response = await fetch(`/sessions/${sessionId}/toggle-favorite`, {
+                    method: 'POST',
+                    headers: {
+                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                        'Content-Type': 'application/json',
+                    },
+                });
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    if (data.is_favorited) {
+                        this.classList.add('active');
+                    } else {
+                        this.classList.remove('active');
+                    }
+                }
+            } catch (error) {
+                console.error('Error toggling favorite:', error);
+            }
+        });
+    });
+});
+</script>
 @endsection

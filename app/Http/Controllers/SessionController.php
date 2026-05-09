@@ -28,8 +28,13 @@ class SessionController extends Controller
 
     private function assertPathAllowed(string $path): void
     {
+        $real = realpath($path);
+        if ($real === false || !is_dir($real)) {
+            abort(403, 'Path not allowed.');
+        }
         foreach (config('team.allowed_paths', []) as $root) {
-            if (str_starts_with(realpath($path) ?: $path, rtrim($root, '/') . '/')) {
+            $realRoot = realpath($root);
+            if ($realRoot !== false && str_starts_with($real, $realRoot . '/')) {
                 return;
             }
         }
@@ -103,7 +108,7 @@ class SessionController extends Controller
 
     private function killTtyd(int $port): void
     {
-        shell_exec("fuser -k {$port}/tcp 2>/dev/null");
+        shell_exec('fuser -k ' . (int) $port . '/tcp 2>/dev/null');
     }
 
     // -------------------------------------------------------------------------
@@ -114,6 +119,18 @@ class SessionController extends Controller
     {
         $folders  = self::discoverFolders();
         $sessions = PromptSession::latest()->get();
+        
+        // Build a mapping of repo_path -> is_favorited from sessions
+        $favoriteMap = $sessions->keyBy('repo_path')->map(fn ($s) => $s->is_favorited)->toArray();
+        
+        // Sort folders: favorites first, then alphabetically
+        usort($folders, function ($a, $b) use ($favoriteMap) {
+            $aFav = $favoriteMap[$a] ?? false;
+            $bFav = $favoriteMap[$b] ?? false;
+            if ($aFav !== $bFav) return $bFav <=> $aFav;
+            return strcmp($a, $b);
+        });
+        
         return view('home.index', compact('folders', 'sessions'));
     }
 
@@ -315,5 +332,14 @@ class SessionController extends Controller
             $s->delete();
         }
         return redirect()->route('home')->with('success', 'All sessions killed.');
+    }
+
+    public function toggleFavorite(PromptSession $session)
+    {
+        $session->update(['is_favorited' => !$session->is_favorited]);
+        return response()->json([
+            'ok' => true,
+            'is_favorited' => $session->fresh()->is_favorited,
+        ]);
     }
 }
